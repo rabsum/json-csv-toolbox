@@ -1,19 +1,442 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>json-csv-toolbox</title>
-  <meta name="description" content="Useful browser utility: format, validate, convert and diff JSON/CSV entirely client-side.">
+  <title>JSON · CSV Toolbox — format, convert, compare</title>
+  <meta name="description" content="A client-side workbench for JSON and CSV: validate and format JSON, convert to and from CSV, preview sortable tables, and diff two inputs. No uploads, no dependencies.">
+  <meta name="theme-color" content="#0d1411">
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('jt.theme');
+        var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = theme;
+      } catch (err) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
 </head>
 <body>
-  <main>
-    <h1>json-csv-toolbox</h1>
-    <p id="tagline">Useful browser utility: format, validate, convert and diff JSON/CSV entirely client-side.</p>
-    <canvas id="stage" width="640" height="400" aria-label="app canvas"></canvas>
-    <p class="hint">Starter scaffold. Implementation in progress.</p>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5 18 12 8 18.5Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 17v2h14v-2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></symbol>
+    <symbol id="i-sample" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.1 1-1.1 1.7v.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <a class="brand" href="#workspace" aria-label="JSON CSV Toolbox home">
+      <svg class="mark" viewBox="0 0 48 48" role="img" aria-label="Toolbox mark">
+        <path class="mark-frame" d="M24 3.5 42.5 14v20L24 44.5 5.5 34V14Z"/>
+        <path class="mark-brace" d="M19 15c-2.6 0-3.9 1.3-3.9 3.9v2.3c0 1.8-1 2.8-2.6 2.8 1.6 0 2.6 1 2.6 2.8v2.3c0 2.6 1.3 3.9 3.9 3.9"/>
+        <path class="mark-brace" d="M29 15c2.6 0 3.9 1.3 3.9 3.9v2.3c0 1.8 1 2.8 2.6 2.8-1.6 0-2.6 1-2.6 2.8v2.3c0 2.6-1.3 3.9-3.9 3.9"/>
+        <path class="mark-tick" d="M24 18.5v11"/>
+      </svg>
+      <span class="brand-text">
+        <span class="eyebrow">Client-side data workbench</span>
+        <span class="brand-name">JSON·CSV <em>Toolbox</em></span>
+      </span>
+    </a>
+    <div class="masthead-actions">
+      <button class="btn ghost only-wide" id="open-file-btn" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#i-open"/></svg>
+        <span>Open file</span>
+      </button>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme">
+        <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+      <button class="icon-btn" id="shortcuts-btn" type="button" aria-label="Keyboard shortcuts">
+        <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>
+      </button>
+    </div>
+    <input type="file" id="file-input" accept=".json,.csv,.tsv,.txt,application/json,text/csv" hidden>
+  </header>
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Fig. 01 — a small, sharp workbench</p>
+        <h1 id="hero-title">Text in.<br><em>Structure</em> out.</h1>
+        <p class="hero-lede">Format and validate JSON, flatten it into CSV, rebuild it from a spreadsheet, sort a table, or compare two drafts — all inside this tab. Nothing leaves your machine.</p>
+        <ul class="chips" aria-label="Toolbox properties">
+          <li><span class="chip-dot" aria-hidden="true"></span>Five tools</li>
+          <li><span class="chip-dot" aria-hidden="true"></span>Zero dependencies</li>
+          <li><span class="chip-dot" aria-hidden="true"></span>Works offline</li>
+        </ul>
+        <a class="btn primary hero-cta" href="#workspace" data-goto="json">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+          <span>Jump to the bench</span>
+        </a>
+      </div>
+
+      <figure class="flow-card">
+        <figcaption><span>fig. 01</span> parse · flatten · compare</figcaption>
+        <svg class="flow" viewBox="0 0 560 220" role="img" aria-labelledby="flow-title">
+          <title id="flow-title">A JSON document is parsed, flattened into rows, and emitted as CSV; two drafts can also be compared line by line.</title>
+          <defs>
+            <linearGradient id="flow-fade" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--accent)" stop-opacity="0.15"/>
+              <stop offset="0.5" stop-color="var(--accent)" stop-opacity="0.9"/>
+              <stop offset="1" stop-color="var(--accent-2)" stop-opacity="0.9"/>
+            </linearGradient>
+          </defs>
+          <g class="flow-ticks" aria-hidden="true">
+            <path d="M20 200h520"/>
+            <path d="M40 200v6M120 200v6M200 200v6M280 200v6M360 200v6M440 200v6M520 200v6"/>
+          </g>
+          <g class="flow-node" aria-hidden="true">
+            <rect x="18" y="62" width="132" height="92" rx="8"/>
+            <text class="flow-glyph" x="84" y="112">{ }</text>
+            <text class="flow-label" x="84" y="136">JSON</text>
+          </g>
+          <g class="flow-node flow-core" aria-hidden="true">
+            <path d="M280 62 322 108 280 154 238 108Z"/>
+            <text class="flow-glyph small" x="280" y="105">flat</text>
+            <text class="flow-label" x="280" y="123">rows</text>
+          </g>
+          <g class="flow-node" aria-hidden="true">
+            <rect x="410" y="62" width="132" height="92" rx="8"/>
+            <g class="flow-grid">
+              <path d="M432 84h88M432 100h88M432 116h88M432 132h88"/>
+              <path d="M458 76v64M488 76v64"/>
+            </g>
+            <text class="flow-label" x="476" y="148">CSV</text>
+          </g>
+          <path class="flow-path" d="M150 108h88" style="stroke:url(#flow-fade)"/>
+          <path class="flow-path delay" d="M322 108h88" style="stroke:url(#flow-fade)"/>
+          <path class="flow-path soft" d="M280 154v26h196"/>
+          <path class="flow-path soft delay" d="M280 154v26H84"/>
+          <g class="flow-notes" aria-hidden="true">
+            <text x="194" y="98">parse</text>
+            <text x="366" y="98">emit</text>
+            <text x="280" y="176">diff A / B</text>
+          </g>
+        </svg>
+        <p class="flow-caption">One grammar, two shapes. Flatten nested keys with dots, then rebuild them on the way back.</p>
+      </figure>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button class="tab" id="tab-json" role="tab" aria-selected="true" aria-controls="panel-json" tabindex="0" data-tab="json">
+      <span class="tab-no">01</span><span class="tab-label">JSON</span>
+    </button>
+    <button class="tab" id="tab-j2c" role="tab" aria-selected="false" aria-controls="panel-j2c" tabindex="-1" data-tab="j2c">
+      <span class="tab-no">02</span><span class="tab-label">JSON → CSV</span>
+    </button>
+    <button class="tab" id="tab-c2j" role="tab" aria-selected="false" aria-controls="panel-c2j" tabindex="-1" data-tab="c2j">
+      <span class="tab-no">03</span><span class="tab-label">CSV → JSON</span>
+    </button>
+    <button class="tab" id="tab-table" role="tab" aria-selected="false" aria-controls="panel-table" tabindex="-1" data-tab="table">
+      <span class="tab-no">04</span><span class="tab-label">Table</span>
+    </button>
+    <button class="tab" id="tab-diff" role="tab" aria-selected="false" aria-controls="panel-diff" tabindex="-1" data-tab="diff">
+      <span class="tab-no">05</span><span class="tab-label">Diff</span>
+    </button>
+  </nav>
+
+  <main class="shell workspace" id="workspace">
+    <section class="panel" id="panel-json" role="tabpanel" aria-labelledby="tab-json">
+      <div class="panel-head">
+        <div class="panel-title">
+          <p class="panel-kicker">Tool 01 · inspect</p>
+          <h2>JSON formatter &amp; validator</h2>
+        </div>
+        <div class="panel-tools">
+          <label class="field-inline">Indent
+            <select id="json-indent">
+              <option value="2" selected>2 spaces</option>
+              <option value="4">4 spaces</option>
+              <option value="tab">Tab</option>
+              <option value="min">Minified</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="json-sort"><span>Sort keys</span></label>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="json-format" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Format</span>
+        </button>
+        <button class="btn" id="json-minify" type="button"><span>Minify</span></button>
+        <button class="btn ghost" id="json-sample" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-sample"/></svg><span>Sample</span>
+        </button>
+        <button class="btn ghost" id="json-clear" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span>
+        </button>
+        <span class="toolbar-spacer"></span>
+        <button class="btn" type="button" data-copy="json-output">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span>
+        </button>
+        <button class="btn" type="button" data-download="json-output" data-filename="data.json" data-mime="application/json">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download</span>
+        </button>
+      </div>
+      <div class="split">
+        <div class="editor">
+          <div class="editor-bar"><span>input.json</span><span class="editor-meta" id="json-input-meta">0 lines</span></div>
+          <textarea id="json-input" data-primary-input spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON input" placeholder="{ &quot;paste&quot;: &quot;JSON here&quot; }"></textarea>
+        </div>
+        <div class="editor editor-output">
+          <div class="editor-bar"><span>result</span><span class="editor-meta" id="json-output-meta">idle</span></div>
+          <div id="json-output" class="code-view" aria-live="polite">
+            <div class="empty">
+              <svg class="empty-art" viewBox="0 0 120 76" aria-hidden="true">
+                <path d="M26 16c-6 0-9 3-9 9v6c0 4-2 6-5 6 3 0 5 2 5 6v6c0 6 3 9 9 9"/>
+                <path d="M94 16c6 0 9 3 9 9v6c0 4 2 6 5 6-3 0-5 2-5 6v6c0 6-3 9-9 9"/>
+                <path d="M60 24v28M52 38h16"/>
+              </svg>
+              <p>Paste JSON, drop a file, or load the sample.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="statusline"><span id="json-status" class="status idle">Waiting for input</span></div>
+    </section>
+
+    <section class="panel" id="panel-j2c" role="tabpanel" aria-labelledby="tab-j2c" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <p class="panel-kicker">Tool 02 · flatten</p>
+          <h2>JSON → CSV</h2>
+        </div>
+        <p class="panel-note">Nested objects and arrays become dotted columns: <code>items.0.name</code>.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="j2c-run" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Convert</span>
+        </button>
+        <button class="btn ghost" id="j2c-sample" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-sample"/></svg><span>Sample</span>
+        </button>
+        <button class="btn ghost" id="j2c-clear" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span>
+        </button>
+        <span class="toolbar-spacer"></span>
+        <button class="btn" type="button" data-copy="j2c-output">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span>
+        </button>
+        <button class="btn" type="button" data-download="j2c-output" data-filename="data.csv" data-mime="text/csv">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download</span>
+        </button>
+      </div>
+      <div class="split">
+        <div class="editor">
+          <div class="editor-bar"><span>source.json</span><span class="editor-meta" id="j2c-input-meta">0 lines</span></div>
+          <textarea id="j2c-input" data-primary-input spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON input for CSV conversion" placeholder="[ { &quot;id&quot;: 1, &quot;name&quot;: &quot;Ada&quot; } ]"></textarea>
+        </div>
+        <div class="editor editor-output">
+          <div class="editor-bar"><span>table.csv</span><span class="editor-meta" id="j2c-output-meta">idle</span></div>
+          <textarea id="j2c-output" spellcheck="false" readonly aria-label="CSV output" placeholder="CSV output appears here"></textarea>
+        </div>
+      </div>
+      <div class="statusline"><span id="j2c-status" class="status idle">Waiting for input</span></div>
+    </section>
+
+    <section class="panel" id="panel-c2j" role="tabpanel" aria-labelledby="tab-c2j" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <p class="panel-kicker">Tool 03 · rebuild</p>
+          <h2>CSV → JSON</h2>
+        </div>
+        <div class="panel-tools">
+          <label class="check"><input type="checkbox" id="c2j-infer" checked><span>Infer numbers &amp; booleans</span></label>
+          <label class="check"><input type="checkbox" id="c2j-unflatten"><span>Unflatten dotted keys</span></label>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="c2j-run" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Convert</span>
+        </button>
+        <button class="btn ghost" id="c2j-sample" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-sample"/></svg><span>Sample</span>
+        </button>
+        <button class="btn ghost" id="c2j-clear" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span>
+        </button>
+        <span class="toolbar-spacer"></span>
+        <button class="btn" type="button" data-copy="c2j-output">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span>
+        </button>
+        <button class="btn" type="button" data-download="c2j-output" data-filename="data.json" data-mime="application/json">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download</span>
+        </button>
+      </div>
+      <div class="split">
+        <div class="editor">
+          <div class="editor-bar"><span>source.csv</span><span class="editor-meta" id="c2j-input-meta">0 lines</span></div>
+          <textarea id="c2j-input" data-primary-input spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSV input for JSON conversion" placeholder="id,name&#10;1,Ada"></textarea>
+        </div>
+        <div class="editor editor-output">
+          <div class="editor-bar"><span>records.json</span><span class="editor-meta" id="c2j-output-meta">idle</span></div>
+          <textarea id="c2j-output" spellcheck="false" readonly aria-label="JSON output" placeholder="JSON output appears here"></textarea>
+        </div>
+      </div>
+      <div class="statusline"><span id="c2j-status" class="status idle">Waiting for input</span></div>
+    </section>
+
+    <section class="panel" id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <p class="panel-kicker">Tool 04 · read</p>
+          <h2>Sortable table preview</h2>
+        </div>
+        <p class="panel-note">Click a column header to sort. Search filters every cell.</p>
+      </div>
+      <div class="split table-split">
+        <div class="editor">
+          <div class="editor-bar"><span>source.csv</span><span class="editor-meta" id="table-input-meta">0 rows</span></div>
+          <textarea id="table-input" data-primary-input spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSV input for table preview" placeholder="Paste CSV or drop a .csv file"></textarea>
+        </div>
+        <div class="table-pane">
+          <div class="table-controls">
+            <label class="search">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="search" id="table-search" placeholder="Search rows…" aria-label="Search table rows" autocomplete="off">
+            </label>
+            <span id="table-status" class="status idle">No table yet</span>
+          </div>
+          <div id="table-host" class="table-host">
+            <div class="empty">
+              <svg class="empty-art" viewBox="0 0 120 76" aria-hidden="true">
+                <rect x="18" y="16" width="84" height="48" rx="4"/>
+                <path d="M18 30h84M18 44h84M46 16v48M74 16v48"/>
+              </svg>
+              <p>Paste CSV to build a sortable table.</p>
+            </div>
+          </div>
+          <div class="toolbar compact">
+            <button class="btn ghost" id="table-sample" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-sample"/></svg><span>Sample</span>
+            </button>
+            <button class="btn ghost" id="table-clear" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span>
+            </button>
+            <span class="toolbar-spacer"></span>
+            <button class="btn" type="button" data-copy="table-csv">
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy CSV</span>
+            </button>
+            <button class="btn" type="button" data-download="table-csv" data-filename="table.csv" data-mime="text/csv">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-diff" role="tabpanel" aria-labelledby="tab-diff" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <p class="panel-kicker">Tool 05 · compare</p>
+          <h2>Side-by-side diff</h2>
+        </div>
+        <p class="panel-note">Line-based comparison. Removed lines sit left, added lines sit right.</p>
+      </div>
+      <div class="split diff-inputs">
+        <div class="editor">
+          <div class="editor-bar"><span>original</span><span class="editor-meta" id="diff-a-meta">0 lines</span></div>
+          <textarea id="diff-a" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Original text for diff"></textarea>
+        </div>
+        <div class="editor">
+          <div class="editor-bar"><span>revised</span><span class="editor-meta" id="diff-b-meta">0 lines</span></div>
+          <textarea id="diff-b" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Revised text for diff"></textarea>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="diff-run" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Compare</span>
+        </button>
+        <button class="btn" id="diff-swap" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg><span>Swap</span>
+        </button>
+        <button class="btn ghost" id="diff-sample" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-sample"/></svg><span>Sample</span>
+        </button>
+        <button class="btn ghost" id="diff-clear" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span>
+        </button>
+        <span class="toolbar-spacer"></span>
+        <button class="btn" type="button" data-copy="diff-report">
+          <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy diff</span>
+        </button>
+        <button class="btn" type="button" data-download="diff-report" data-filename="changes.diff" data-mime="text/plain">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Download</span>
+        </button>
+      </div>
+      <div id="diff-output" class="diff-host" aria-live="polite">
+        <div class="empty">
+          <svg class="empty-art" viewBox="0 0 120 76" aria-hidden="true">
+            <path d="M30 14v48M90 14v48"/>
+            <path d="M30 26h16M30 38h16M30 50h16M74 26h16M74 38h16M74 50h16"/>
+            <path d="M52 38h16m0 0-4-4m4 4-4 4"/>
+          </svg>
+          <p>Paste two drafts, then compare them.</p>
+        </div>
+      </div>
+      <div class="statusline"><span id="diff-status" class="status idle">Nothing compared yet</span></div>
+      <textarea id="diff-report" class="sr-only" aria-hidden="true" tabindex="-1"></textarea>
+    </section>
   </main>
+
+  <footer class="site-foot">
+    <div class="shell foot-grid">
+      <p class="mono">Runs entirely in your browser. Nothing is uploaded.</p>
+      <p class="mono">Plain HTML, CSS &amp; JavaScript · <span id="year">2026</span></p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+    <div class="drop-card">
+      <svg class="drop-art" viewBox="0 0 120 90" aria-hidden="true">
+        <path d="M60 14v38m0 0 14-14M60 52 46 38"/>
+        <path d="M24 62v10a6 6 0 0 0 6 6h60a6 6 0 0 0 6-6V62"/>
+      </svg>
+      <p class="drop-title">Drop to open</p>
+      <p class="drop-sub">JSON goes to the validator · CSV goes to the table</p>
+    </div>
+  </div>
+
+  <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+    <div class="dialog-head">
+      <div>
+        <p class="panel-kicker">Reference</p>
+        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close-dialog aria-label="Close shortcuts">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <dl class="shortcut-list">
+      <div><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Switch tool</dd></div>
+      <div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Run the current tool</dd></div>
+      <div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></dt><dd>Copy the current result</dd></div>
+      <div><dt><kbd>/</kbd></dt><dd>Focus table search</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Open this panel</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close panels and messages</dd></div>
+    </dl>
+    <p class="dialog-foot">Shortcuts pause while you are typing in a field.</p>
+  </dialog>
+
+  <script src="lib.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
